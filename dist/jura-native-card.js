@@ -169,7 +169,7 @@
     connectedCallback(){this._startVisibility();this._update();}
     _startVisibility(){
       if(!this._visibilityHandler){this._visibilityHandler=()=>this._motion();document.addEventListener('visibilitychange',this._visibilityHandler);}
-      if(!this._visibilityObserver&&typeof IntersectionObserver!=='undefined'){this._visibilityObserver=new IntersectionObserver(entries=>{this._onScreen=entries[0]?.isIntersecting!==false;this._motion();});this._visibilityObserver.observe(this);}
+      if(!this._visibilityObserver&&typeof IntersectionObserver!=='undefined'){this._visibilityObserver=new IntersectionObserver(entries=>{this._onScreen=entries[0]?.isIntersecting!==false;this._motion();if(this._onScreen&&this._pendingScreenValue!==undefined)this._screenText(this._pendingScreenValue);});this._visibilityObserver.observe(this);}
       this._motion();
     }
     _motion(){if(this._card){const machine=this._root.querySelector('#machine'),mode=this._config.animations===false||document.hidden||this._onScreen===false||machine&&(!machine.open||machine.hidden)?'paused':'running';if(this._card.dataset.motion!==mode)this._card.dataset.motion=mode;}}
@@ -214,9 +214,13 @@
       if(!this._cooler)this._root.querySelectorAll('.cooler,.milk-part').forEach(el=>el.setAttribute('display','none'));
     }
     _screenText(value){
+      this._pendingScreenValue=value;
       if(!this._visible('machine'))return;
-      if(this._screenValue===value)return;this._screenValue=value;
+      if(this._screenValue===value)return;
       const el=this._root.querySelector('#jura-screen-status'),text=String(value||''),ns='http://www.w3.org/2000/svg';
+      // Hidden or detached SVGs cannot provide usable text measurements.
+      if(!el.getBoundingClientRect().width&&!el.closest('svg').getBoundingClientRect().width)return;
+      this._screenValue=value;
       el.setAttribute('aria-label',text);
       const wrap=size=>{
         el.style.fontSize=size+'px';const lines=[];let line='';
