@@ -1021,8 +1021,9 @@ class JuraController : public TransportSink {
     }
   }
   bool parse_tf_(const std::string &frame) {
-    const auto payload = frame.substr(4);
-    if (!hex_(payload) || payload.size() % 2 || payload.size() > 64) return false;
+    auto payload = frame.substr(4);
+    if (payload.size() % 2 == 1) payload += "0";
+    if (!hex_(payload) || payload.size() > 64) return false;
     tf_.clear();
     for (size_t i = 0; i < payload.size(); i += 2) tf_.push_back(uint8_t(hexval_(payload.substr(i, 2))));
     tf_valid_ = true;
