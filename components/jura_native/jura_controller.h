@@ -294,8 +294,9 @@ class JuraController : public TransportSink {
       }
     selected_ = baseline_;
     edited_mask_ = 0;
-    recipe_source_ = "Machine";
-    recipe_read_status_ = "Saved recipe loaded";
+    recipe_source_ = "Profile defaults";
+    recipe_read_status_ = read_saved_recipes_ ? "Waiting to read saved recipe"
+                                             : "Profile defaults: saved recipe reads disabled";
     recipe_read_requested_ = recipe_loading_ = read_saved_recipes_ && selection() != nullptr;
     text("saved_recipe_raw", "");
     if (recipe_loading_) {
@@ -1020,9 +1021,8 @@ class JuraController : public TransportSink {
     }
   }
   bool parse_tf_(const std::string &frame) {
-    auto payload = frame.substr(4);
-    if (payload.size() % 2 == 1) payload += "0";
-    if (!hex_(payload) || payload.size() > 64) return false;
+    const auto payload = frame.substr(4);
+    if (!hex_(payload) || payload.size() % 2 || payload.size() > 64) return false;
     tf_.clear();
     for (size_t i = 0; i < payload.size(); i += 2) tf_.push_back(uint8_t(hexval_(payload.substr(i, 2))));
     tf_valid_ = true;
@@ -1451,3 +1451,4 @@ class JuraController : public TransportSink {
 };
 }  // namespace jura_native
 }  // namespace esphome
+
