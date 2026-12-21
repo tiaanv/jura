@@ -295,8 +295,7 @@ class JuraController : public TransportSink {
     selected_ = baseline_;
     edited_mask_ = 0;
     recipe_source_ = "Machine";
-    recipe_read_status_ = read_saved_recipes_ ? "Waiting to read saved recipe"
-                                             : "Profile defaults: saved recipe reads disabled";
+    recipe_read_status_ = "Saved recipe loaded";
     recipe_read_requested_ = recipe_loading_ = read_saved_recipes_ && selection() != nullptr;
     text("saved_recipe_raw", "");
     if (recipe_loading_) {
