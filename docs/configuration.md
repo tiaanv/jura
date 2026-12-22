@@ -75,6 +75,11 @@ above disables those legacy interpretations by preference; this is optional.
 | `accept_short_status` | `false` | Accept the five-byte EF533 TF format with its sixth byte absent; shorter frames and other profiles retain normal completeness checks. See [diagnostics](diagnostics.md#tf-and-tv-freshness) |
 | `update_interval` | `60s` | Counter/maintenance refresh requests; not the live progress rate |
 
+EF532 supports the observed eleven-character TF format from the E60
+EF532M V01.09. Only that profile and payload length receive trailing-zero
+normalization for decoding. TF Raw retains the exact received text. This
+compatibility rule is independent of the EF533 `accept_short_status` option.
+
 `handshake_response: auto` selects by decoded challenge byte length, regardless
 of its contents (hex is validated first before any reply is sent):
 

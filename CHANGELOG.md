@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Support the observed eleven-character TF status format on EF532 (E60,
+  EF532M V01.09), based on PR #41. Retain the exact received TF Raw text and
+  reject odd-length frames on other models or at other lengths. Regression
+  tests retain blocking flags and existing EF533 short-status behavior.
+
 - Fix empty-body compiler warnings when DEBUG logging is disabled by bracing
   both cooler setup logging blocks (#39). Add a native adapter regression run
   with DEBUG logging compiled out and empty-body warnings enabled.

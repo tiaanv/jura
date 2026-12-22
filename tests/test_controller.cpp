@@ -241,6 +241,51 @@ static void test_startup_and_statistics() {
   m.inject("@TF:000400000000");
   assert(m.dev.texts["status"] == "ready");
 }
+static void test_ef532_odd_status() {
+  for (const std::string raw : {"00040000000", "00040000080"}) {
+    Machine e60;
+    e60.model = "EF532M V01.09";
+    e60.tf = raw;
+    e60.dev.set_read_saved_recipes(false);
+    e60.begin(); e60.tick(16000);
+    assert(e60.dev.texts["profile"] == "EF532" && e60.dev.texts["status"] == "ready");
+    assert(e60.dev.texts["tf_raw"] == raw);
+    assert(e60.dev.bins["alerts_stale"] == 0);
+    e60.inject("@TF:80040000000");  // Present tray blocker still applies.
+    assert(e60.dev.texts["status"] == "blocked" && e60.dev.bins["alert_0"] == 1);
+    assert(!e60.dev.brew_named("Espresso"));
+    e60.inject("@TF:00040000008");  // Present upper nibble: close-tab blocker.
+    assert(e60.dev.texts["status"] == "blocked" && e60.dev.bins["alert_40"] == 1);
+    assert(!e60.dev.brew_named("Espresso"));
+    e60.inject("@TF:000400000001");  // Complete frames retain their final low nibble.
+    assert(e60.dev.texts["status"] == "blocked" && e60.dev.bins["alert_47"] == 1);
+    for (const std::string bad : {"0", "000", "00040", "0004000", "000400000",
+                                  "0004000000000", "0004000000G", "0004000000 "}) {
+      e60.inject("@TF:" + bad);
+      assert(e60.dev.texts["tf_raw"] == "000400000001");
+      assert(e60.dev.bins["alert_47"] == 1 && !e60.dev.brew_named("Espresso"));
+    }
+    e60.inject("@TF:" + std::string(65, '0'));
+    assert(e60.dev.texts["tf_raw"] == "000400000001");
+    e60.inject("@TF:" + raw);
+    assert(e60.dev.texts["status"] == "ready" && e60.dev.texts["tf_raw"] == raw);
+    assert(e60.dev.brew_named("Espresso"));
+  }
+  for (const std::string model : {"EF533M V02.09", "EF545M V02.09"}) {
+    Machine other;
+    other.model = model;
+    other.tf = "00040000000100";
+    other.begin(); other.tick(16000);
+    assert(other.dev.bins["alert_47"] == 1);
+    for (const std::string raw : {"00040000000", "00040000080"}) {
+      other.inject("@TF:" + raw);
+      assert(other.dev.texts["status"] == "blocked" && other.dev.bins["alert_47"] == 1);
+      assert(other.dev.texts["tf_raw"] == "00040000000100");
+      assert(!other.dev.brew_named("Espresso"));
+    }
+  }
+}
+
 // EF533M V01.18 sends a 1-byte challenge and a 5-byte TF frame, so the EF533
 // profile's blocking bits 40 (close tab) / 47 (SwitchOff Delay) are absent.
 static void test_short_tf_frame() {
@@ -1547,6 +1592,7 @@ int main() {
   test_cipher();
   test_startup_and_statistics();
   test_short_tf_frame();
+  test_ef532_odd_status();
   test_ef1092_handshake();
   test_length_based_handshake();
   test_disabled_saved_recipes();

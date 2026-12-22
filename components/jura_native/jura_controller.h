@@ -1021,8 +1021,14 @@ class JuraController : public TransportSink {
     }
   }
   bool parse_tf_(const std::string &frame) {
-    const auto payload = frame.substr(4);
-    if (!hex_(payload) || payload.size() % 2 || payload.size() > 64) return false;
+    const auto raw_payload = frame.substr(4);
+    if (!hex_(raw_payload) || raw_payload.size() > 64) return false;
+    auto payload = raw_payload;
+    if (payload.size() % 2) {
+      // EF532M V01.09 reports eleven hex digits. Keep this exception model/length-specific.
+      if (profiles_.ef != "EF532" || payload.size() != 11) return false;
+      payload += '0';
+    }
     tf_.clear();
     for (size_t i = 0; i < payload.size(); i += 2) tf_.push_back(uint8_t(hexval_(payload.substr(i, 2))));
     tf_valid_ = true;
@@ -1031,7 +1037,7 @@ class JuraController : public TransportSink {
     awaiting_tf_ = false;
     binary("connected", 1);
     text("session", "Connected");
-    text("tf_raw", payload);
+    text("tf_raw", raw_payload);
     if (!operation_seen_ && brew_pending_ && brew_started_ && flag_(13)) {
       brew_pending_ = false;
       brew_sent_ = false;
